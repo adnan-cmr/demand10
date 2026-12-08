@@ -309,26 +309,26 @@ export default function DataExplorer({ initialIndustry = '', initialData = null 
                               <CheckCircle2 className="h-4 w-4 text-[#E11D2E] fill-[#E11D2E] text-white" title="Verified" />
                             </h2>
                             <div className="flex items-center gap-2 mt-1">
-                              <div className="flex items-center text-[#E11D2E]">
+                              {/* <div className="flex items-center text-[#E11D2E]">
                                 {[1, 2, 3, 4, 5].map((star) => (
                                   <Star key={star} className={`h-3.5 w-3.5 ${star <= Math.round(rating) ? 'fill-current' : 'text-gray-300'}`} />
                                 ))}
                               </div>
                               <span className="text-sm font-bold text-gray-900">{rating.toFixed(1)}</span>
-                              <span className="text-sm text-gray-500">({reviews} reviews)</span>
+                              <span className="text-sm text-gray-500">({reviews} reviews)</span> */}
                             </div>
                           </div>
                         </div>
 
                         <div className="mt-6 space-y-3">
-                          <div className="flex items-center gap-2 text-sm text-gray-600">
+                          {/* <div className="flex items-center gap-2 text-sm text-gray-600">
                             <DollarSign className="h-4 w-4 text-gray-400" />
                             <span>Min. project size: <strong className="text-gray-900">{minProject}</strong></span>
                           </div>
                           <div className="flex items-center gap-2 text-sm text-gray-600">
                             <Briefcase className="h-4 w-4 text-gray-400" />
                             <span>Hourly Rate: <strong className="text-gray-900">{hourlyRate}</strong></span>
-                          </div>
+                          </div> */}
                           <div className="flex items-center gap-2 text-sm text-gray-600">
                             <Users className="h-4 w-4 text-gray-400" />
                             <span>Employees: <strong className="text-gray-900">{employeeCount}</strong></span>
