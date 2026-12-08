@@ -283,8 +283,9 @@ export default function DataExplorer({ initialIndustry = '', initialData = null 
               const minProject = c.minProject || '$5,000+';
               const hourlyRate = c.hourlyRate || '$150 - $199 / hr';
               const employeeCount = c.employees ? `${c.employees.toLocaleString()}` : '250 - 999';
-              const services = c.services?.slice(0, 3) || ['IT Managed Services', 'AI Consulting', 'Cybersecurity'];
-              const servicePercentages = [70, 20, 10];
+              // const services = c.services?.slice(0, 3) || ['IT Managed Services', 'AI Consulting', 'Cybersecurity'];
+              // const servicePercentages = [70, 20, 10];
+              const services = c.services || [];
               const locationStr = [c.city, c.country].filter(Boolean).join(', ') || 'Serves India';
 
               return (
@@ -352,7 +353,7 @@ export default function DataExplorer({ initialIndustry = '', initialData = null 
                         <div className="grid md:grid-cols-2 gap-8">
                           
                           {/* Services Bar Chart */}
-                          <div>
+                          {/* <div>
                             <h3 className="text-xs font-bold text-gray-900 mb-4 flex items-center gap-1 uppercase tracking-wide">
                               Services Provided
                               <span className="text-gray-400 font-normal text-[10px] border border-gray-200 rounded-full w-4 h-4 flex items-center justify-center">?</span>
@@ -376,6 +377,23 @@ export default function DataExplorer({ initialIndustry = '', initialData = null 
                             <button className="text-sm text-[#0F1B3D] font-semibold mt-2 hover:underline flex items-center">
                               See all {services.length} services <ChevronDown className="h-4 w-4 ml-1" />
                             </button>
+                          </div> */}
+                          <div>
+                            <h3 className="text-xs font-bold text-gray-900 mb-4 uppercase tracking-wide">
+                              Services Provided
+                            </h3>
+                            {services.length > 0 ? (
+                              <ul className="space-y-1.5">
+                                {services.slice(0, 5).map((service, idx) => (
+                                  <li key={idx} className="flex items-start gap-1.5 text-sm text-gray-700">
+                                    <CheckCircle2 className="h-4 w-4 text-[#E11D2E] mt-0.5 shrink-0" />
+                                    <span className="line-clamp-1">{service}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            ) : (
+                              <p className="text-sm text-gray-500">No services listed.</p>
+                            )}
                           </div>
 
                           {/* Description */}
