@@ -2,12 +2,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { fetchDataCompanies, fetchDataFacets } from '@/services/publicDataApi';
-import { 
-  Search, 
-  MapPin, 
-  Users, 
-  Calendar, 
-  Building2, 
+import {
+  Search,
+  MapPin,
+  Users,
+  Calendar,
+  Building2,
   RotateCcw,
   ChevronDown,
   SlidersHorizontal,
@@ -15,9 +15,8 @@ import {
   DollarSign,
   Briefcase,
   Star,
-  Award,
   Zap,
-  MessageSquare
+  MessageSquare,
 } from 'lucide-react';
 
 const EMPTY = { q: '', industry: '', country: '', city: '', employeesMin: '', employeesMax: '', foundedFrom: '', foundedTo: '' };
@@ -38,7 +37,7 @@ const TopFilterSelect = ({ icon: Icon, value, onChange, options, placeholder }) 
   <div className="relative inline-block w-full sm:w-auto">
     <div className="flex items-center border border-gray-300 rounded-full px-4 py-2 bg-white hover:border-gray-400 transition-colors cursor-pointer">
       {Icon && <Icon className="h-4 w-4 text-gray-500 mr-2" />}
-      <select 
+      <select
         className="appearance-none bg-transparent text-sm font-medium text-gray-700 pr-6 focus:outline-none cursor-pointer w-full"
         value={value}
         onChange={onChange}
@@ -81,10 +80,10 @@ export default function DataExplorer({ initialIndustry = '', initialData = null 
     if (!after) setCursor(null);
     setLoading(true);
     setError('');
-    
+
     const res = await fetchDataCompanies({ ...params, after });
     if (id !== requestId.current) return;
-    
+
     if (!res?.ok) {
       setError('Could not load data. Please try again.');
     } else {
@@ -105,13 +104,13 @@ export default function DataExplorer({ initialIndustry = '', initialData = null 
   }, [applied, load]);
 
   const set = (k) => (e) => setFilters((f) => ({ ...f, [k]: e.target.value, ...(k === 'country' ? { city: '' } : {}) }));
-  
+
   const submit = (e) => {
-    if(e) e.preventDefault();
+    if (e) e.preventDefault();
     setApplied(filters);
     setShowMobileFilters(false);
   };
-  
+
   const reset = () => {
     setFilters(EMPTY);
     setApplied(EMPTY);
@@ -179,14 +178,11 @@ export default function DataExplorer({ initialIndustry = '', initialData = null 
 
   return (
     <div className="bg-[#f8f9fa] min-h-screen pb-16 font-sans">
-      
+
       {/* ── TOP SEARCH & FILTER BAR (STICKY) ── */}
-      {/* FIX: Changed top-0 to top-[64px] to account for your global header. 
-          Adjust 64px to match your exact header height (e.g., top-16 or top-[72px]). 
-          Also added z-30 so it sits below the main header but above content. */}
       <div className="sticky top-[64px] z-30 bg-white border-b border-gray-200 pt-4 pb-3 shadow-sm">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          
+
           <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 mb-4">
             <div className="flex items-center gap-2">
               <h1 className="text-2xl font-bold text-gray-900">
@@ -196,53 +192,53 @@ export default function DataExplorer({ initialIndustry = '', initialData = null 
                 {total ? total.toLocaleString() : '1,000+'} Companies
               </span>
             </div>
-            
+
             <div className="flex items-center gap-3 w-full lg:w-auto">
-               <button onClick={() => setShowMobileFilters(true)} className="lg:hidden flex items-center gap-2 text-sm font-semibold text-gray-700 bg-gray-100 px-4 py-2 rounded-full">
-                 <SlidersHorizontal className="h-4 w-4" /> Filters
-               </button>
-               <div className="relative flex-1 lg:w-80">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-                  <input
-                    className="w-full rounded-full pl-10 pr-4 py-2 border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#E11D2E] focus:border-transparent"
-                    placeholder="Search company..."
-                    value={filters.q}
-                    onChange={set('q')}
-                    onKeyDown={(e) => e.key === 'Enter' && submit(e)}
-                  />
-               </div>
+              <button onClick={() => setShowMobileFilters(true)} className="lg:hidden flex items-center gap-2 text-sm font-semibold text-gray-700 bg-gray-100 px-4 py-2 rounded-full">
+                <SlidersHorizontal className="h-4 w-4" /> Filters
+              </button>
+              <div className="relative flex-1 lg:w-80">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                <input
+                  className="w-full rounded-full pl-10 pr-4 py-2 border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#E11D2E] focus:border-transparent"
+                  placeholder="Search company..."
+                  value={filters.q}
+                  onChange={set('q')}
+                  onKeyDown={(e) => e.key === 'Enter' && submit(e)}
+                />
+              </div>
             </div>
           </div>
 
           {/* Horizontal Filter Row */}
           <div className="flex flex-wrap items-center gap-3">
-            <TopFilterSelect 
-              icon={Building2} 
-              value={filters.industry} 
-              onChange={set('industry')} 
-              options={facets.industries} 
-              placeholder="Industry" 
+            <TopFilterSelect
+              icon={Building2}
+              value={filters.industry}
+              onChange={set('industry')}
+              options={facets.industries}
+              placeholder="Industry"
             />
-            <TopFilterSelect 
-              icon={MapPin} 
-              value={filters.country} 
-              onChange={set('country')} 
-              options={facets.countries} 
-              placeholder="Country" 
+            <TopFilterSelect
+              icon={MapPin}
+              value={filters.country}
+              onChange={set('country')}
+              options={facets.countries}
+              placeholder="Country"
             />
-             <TopFilterSelect 
-              icon={Users} 
-              value={filters.employeesMin} 
-              onChange={set('employeesMin')} 
-              options={[{slug: '1-10', label: '1-10'}, {slug: '11-50', label: '11-50'}, {slug: '51-200', label: '51-200'}]} 
-              placeholder="Employees" 
+            <TopFilterSelect
+              icon={Users}
+              value={filters.employeesMin}
+              onChange={set('employeesMin')}
+              options={[{ slug: '1-10', label: '1-10' }, { slug: '11-50', label: '11-50' }, { slug: '51-200', label: '51-200' }]}
+              placeholder="Employees"
             />
-             <TopFilterSelect 
-              icon={Calendar} 
-              value={filters.foundedFrom} 
-              onChange={set('foundedFrom')} 
-              options={[{slug: '2020', label: '2020+'}, {slug: '2010', label: '2010+'}, {slug: '2000', label: '2000+'}]} 
-              placeholder="Founded" 
+            <TopFilterSelect
+              icon={Calendar}
+              value={filters.foundedFrom}
+              onChange={set('foundedFrom')}
+              options={[{ slug: '2020', label: '2020+' }, { slug: '2010', label: '2010+' }, { slug: '2000', label: '2000+' }]}
+              placeholder="Founded"
             />
 
             <button onClick={submit} className="bg-[#E11D2E] hover:bg-red-700 text-white px-6 py-2 rounded-full text-sm font-bold transition-colors ml-auto hidden sm:block">
@@ -259,7 +255,7 @@ export default function DataExplorer({ initialIndustry = '', initialData = null 
 
       {/* ── MAIN CONTENT ── */}
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
-        
+
         {/* Mobile Sidebar Drawer */}
         {showMobileFilters && (
           <div className="fixed inset-0 z-50 lg:hidden flex justify-end">
@@ -277,15 +273,11 @@ export default function DataExplorer({ initialIndustry = '', initialData = null 
 
           <div className="space-y-4">
             {companies.map((c) => {
-              // Mock data to achieve the layout from the image
               const rating = c.rating || 4.5;
               const reviews = c.reviews || 12;
               const minProject = c.minProject || '$5,000+';
               const hourlyRate = c.hourlyRate || '$150 - $199 / hr';
               const employeeCount = c.employees ? `${c.employees.toLocaleString()}` : '250 - 999';
-              // const services = c.services?.slice(0, 3) || ['IT Managed Services', 'AI Consulting', 'Cybersecurity'];
-              // const servicePercentages = [70, 20, 10];
-              const services = c.services || [];
               const locationStr = [c.city, c.country].filter(Boolean).join(', ') || 'Serves India';
 
               return (
@@ -296,7 +288,7 @@ export default function DataExplorer({ initialIndustry = '', initialData = null 
                 >
                   <div className="p-6">
                     <div className="flex flex-col lg:flex-row gap-8">
-                      
+
                       {/* Left Column (Logo & Info) */}
                       <div className="lg:w-1/3 shrink-0">
                         <div className="flex items-start gap-4">
@@ -310,7 +302,7 @@ export default function DataExplorer({ initialIndustry = '', initialData = null 
                               {c.name?.[0]?.toUpperCase()}
                             </div>
                           )}
-                          
+
                           <div>
                             <h2 className="text-xl font-bold text-gray-900 leading-tight flex items-center gap-2 flex-wrap group-hover:text-[#E11D2E] transition-colors">
                               {c.name}
@@ -348,65 +340,14 @@ export default function DataExplorer({ initialIndustry = '', initialData = null 
                         </div>
                       </div>
 
-                      {/* Right Column (Services & Description) */}
+                      {/* Right Column (Description only — services removed) */}
                       <div className="lg:w-2/3 lg:border-l lg:border-gray-100 lg:pl-8 mt-6 lg:mt-0">
-                        <div className="grid md:grid-cols-2 gap-8">
-                          
-                          {/* Services Bar Chart */}
-                          {/* <div>
-                            <h3 className="text-xs font-bold text-gray-900 mb-4 flex items-center gap-1 uppercase tracking-wide">
-                              Services Provided
-                              <span className="text-gray-400 font-normal text-[10px] border border-gray-200 rounded-full w-4 h-4 flex items-center justify-center">?</span>
-                            </h3>
-                            <div className="space-y-4">
-                              {services.map((service, idx) => (
-                                <div key={idx} className="mb-3">
-                                  <div className="flex items-center justify-between text-sm mb-1">
-                                    <span className="flex items-center gap-1.5 font-medium text-gray-700">
-                                      <div className={`w-2 h-2 rounded-full ${idx === 0 ? 'bg-[#0F1B3D]' : idx === 1 ? 'bg-[#5B7AB5]' : 'bg-[#8DA6C9]'}`} />
-                                      {service}
-                                    </span>
-                                    <span className="text-gray-500 text-xs font-semibold">{servicePercentages[idx] || 10}%</span>
-                                  </div>
-                                  <div className="w-full bg-gray-100 rounded-full h-1.5">
-                                    <div className={`${idx === 0 ? 'bg-[#0F1B3D]' : idx === 1 ? 'bg-[#5B7AB5]' : 'bg-[#8DA6C9]'} h-1.5 rounded-full`} style={{ width: `${servicePercentages[idx] || 10}%` }} />
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-                            <button className="text-sm text-[#0F1B3D] font-semibold mt-2 hover:underline flex items-center">
-                              See all {services.length} services <ChevronDown className="h-4 w-4 ml-1" />
-                            </button>
-                          </div> */}
-                          <div>
-                            <h3 className="text-xs font-bold text-gray-900 mb-4 uppercase tracking-wide">
-                              Services Provided
-                            </h3>
-                            {services.length > 0 ? (
-                              <ul className="space-y-1.5">
-                                {services.slice(0, 5).map((service, idx) => (
-                                  <li key={idx} className="flex items-start gap-1.5 text-sm text-gray-700">
-                                    <CheckCircle2 className="h-4 w-4 text-[#E11D2E] mt-0.5 shrink-0" />
-                                    <span className="line-clamp-1">{service}</span>
-                                  </li>
-                                ))}
-                              </ul>
-                            ) : (
-                              <p className="text-sm text-gray-500">No services listed.</p>
-                            )}
-                          </div>
-
-                          {/* Description */}
-                          <div>
-                            <p className="text-sm text-gray-600 leading-relaxed line-clamp-5">
-                              {c.description || `At ${c.name}, we are a comprehensive technology services provider specializing in IT Managed Services and ERP consulting. We focus on Sage systems and offer a full suite of services to help businesses optimize their operations. Our team is highly rated by clients for project timeliness, clarity, and expertise.`}
-                            </p>
-                            <button className="text-sm text-[#0F1B3D] font-semibold mt-3 hover:underline flex items-center">
-                              See all {reviews} projects <ChevronDown className="h-4 w-4 ml-1" />
-                            </button>
-                          </div>
-
-                        </div>
+                        <p className="text-sm text-gray-600 leading-relaxed line-clamp-5">
+                          {c.description || `${c.name}${c.industry ? ` is a company in ${c.industry}` : ''}${locationStr ? ` based in ${locationStr}` : ''}.`}
+                        </p>
+                        <span className="inline-block text-sm text-[#0F1B3D] font-semibold mt-3">
+                          View full profile →
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -414,31 +355,28 @@ export default function DataExplorer({ initialIndustry = '', initialData = null 
                   {/* Bottom Action Bar */}
                   <div className="bg-white border-t border-gray-100 px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-4 rounded-b-xl">
                     <div className="flex flex-wrap gap-3 text-sm text-gray-600">
-                      <span className="flex items-center gap-1.5 border border-gray-200 rounded-full px-3 py-1.5 shadow-sm">
+                      {/* <span className="flex items-center gap-1.5 border border-gray-200 rounded-full px-3 py-1.5 shadow-sm">
                         <MessageSquare className="h-4 w-4 text-gray-400" />
                         Detail-oriented
-                      </span>
-                      <span className="flex items-center gap-1.5 border border-gray-200 rounded-full px-3 py-1.5 shadow-sm">
+                      </span> */}
+                      {/* <span className="flex items-center gap-1.5 border border-gray-200 rounded-full px-3 py-1.5 shadow-sm">
                         <Star className="h-4 w-4 text-gray-400" />
-                        4.5 out of 5.0 rating for cost
-                      </span>
-                      <span className="flex items-center gap-1.5 border border-gray-200 rounded-full px-3 py-1.5 shadow-sm">
+                        {rating.toFixed(1)} out of 5.0 rating
+                      </span> */}
+                      {/* <span className="flex items-center gap-1.5 border border-gray-200 rounded-full px-3 py-1.5 shadow-sm">
                         <Zap className="h-4 w-4 text-gray-400" />
                         Very responsive
-                      </span>
-                      {/* <span className="flex items-center gap-1.5 border border-gray-200 rounded-full px-3 py-1.5 shadow-sm">
-                        <Award className="h-4 w-4 text-gray-400" />
-                        Completed projects in 2 countries
                       </span> */}
                     </div>
                     <div className="flex items-center gap-3 w-full sm:w-auto mt-4 sm:mt-0">
-                      <button className="flex-1 sm:flex-none border border-gray-300 bg-white hover:bg-gray-50 text-gray-900 font-semibold px-6 py-2 rounded-lg text-sm transition-colors">
+                      <span className="flex-1 sm:flex-none border border-gray-300 bg-white text-gray-900 font-semibold px-6 py-2 rounded-lg text-sm text-center">
                         View Profile
-                      </button>
-                      <a 
-                        href={c.website || '#'} 
-                        target="_blank" 
-                        rel="noopener noreferrer nofollow" 
+                      </span>
+                      <a
+                        href={c.website || '#'}
+                        target="_blank"
+                        rel="noopener noreferrer nofollow"
+                        onClick={(e) => e.stopPropagation()}
                         className="flex-1 sm:flex-none bg-[#E11D2E] hover:bg-red-700 text-white font-semibold px-6 py-2 rounded-lg text-sm transition-colors text-center"
                       >
                         Visit Website
@@ -471,8 +409,8 @@ export default function DataExplorer({ initialIndustry = '', initialData = null 
           {/* Load More */}
           {cursor && !loading && (
             <div className="mt-8 text-center">
-              <button 
-                onClick={() => load(applied, cursor)} 
+              <button
+                onClick={() => load(applied, cursor)}
                 className="bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 px-8 py-3 rounded-full font-bold transition-colors shadow-sm"
               >
                 Load More Companies

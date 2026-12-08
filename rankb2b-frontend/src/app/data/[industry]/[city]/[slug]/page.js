@@ -1,16 +1,14 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { fetchDataCompany } from '@/services/publicDataApi';
-import { 
-  MapPin, 
-  Users, 
-  Calendar, 
+import {
+  MapPin,
+  Users,
   ChevronRight,
   Star,
   CheckCircle2,
   DollarSign,
   Briefcase,
-  Globe
 } from 'lucide-react';
 
 const SITE = 'https://rankb2b.com';
@@ -77,15 +75,12 @@ export default async function CompanyPage({ params }) {
   const similar = res.similar || [];
 
   const path = `/data/${industry}/${city}/${slug}`;
-  
+
   const rating = c.rating || 4.5;
   const reviews = c.reviews || 12;
   const hourlyRate = c.hourlyRate || '$150 - $199 / hr';
   const minProject = c.minProject || '$5,000+';
   const employeeCount = c.employees ? `${c.employees.toLocaleString()}` : '250 - 999';
-  
-  // Real services only — no mock percentages, no fake bars
-  const services = c.services || [];
 
   const jsonLd = [
     {
@@ -123,7 +118,10 @@ export default async function CompanyPage({ params }) {
 
   return (
     <div className="bg-gray-50 min-h-screen pb-16 font-sans">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
+      />
 
       {/* Breadcrumbs */}
       <div className="bg-white border-b border-gray-200">
@@ -139,12 +137,12 @@ export default async function CompanyPage({ params }) {
       </div>
 
       <div className="max-w-6xl mx-auto px-4 mt-8">
-        
+
         {/* Main Profile Card */}
         <div className="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden">
           <div className="p-6 sm:p-8">
             <div className="flex flex-col lg:flex-row gap-8">
-              
+
               {/* Left Column */}
               <div className="lg:w-1/3 shrink-0">
                 <div className="flex items-start gap-4">
@@ -187,36 +185,13 @@ export default async function CompanyPage({ params }) {
                 </div>
               </div>
 
-              {/* Right Column */}
+              {/* Right Column — ABOUT only (services removed) */}
               <div className="lg:w-2/3 lg:border-l lg:border-gray-100 lg:pl-8 mt-6 lg:mt-0">
-                <div className="grid md:grid-cols-2 gap-8">
-                  
-                  {/* Services — simple list, NO fake percentages/bars */}
-                  <div>
-                    <h3 className="text-sm font-bold text-gray-900 mb-4">SERVICES PROVIDED</h3>
-                    {services.length > 0 ? (
-                      <ul className="space-y-2">
-                        {services.map((service, idx) => (
-                          <li key={idx} className="flex items-start gap-2 text-sm text-gray-700">
-                            <CheckCircle2 className="h-4 w-4 text-[#E11D2E] mt-0.5 shrink-0" />
-                            <span>{service}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <p className="text-sm text-gray-500">No services listed.</p>
-                    )}
-                  </div>
-
-                  {/* Description */}
-                  <div>
-                    <h3 className="text-sm font-bold text-gray-900 mb-4">ABOUT</h3>
-                    <p className="text-sm text-gray-600 leading-relaxed">
-                      {c.description || `${c.name} is a company${c.industry ? ` in ${c.industry}` : ''}${location(c) ? ` based in ${location(c)}` : ''}.`}
-                    </p>
-                  </div>
-
-                </div>
+                <h3 className="text-sm font-bold text-gray-900 mb-4">ABOUT</h3>
+                <p className="text-sm text-gray-600 leading-relaxed">
+                  {c.description ||
+                    `${c.name} is a company${c.industry ? ` in ${c.industry}` : ''}${location(c) ? ` based in ${location(c)}` : ''}.`}
+                </p>
               </div>
             </div>
           </div>
@@ -259,7 +234,9 @@ export default async function CompanyPage({ params }) {
                 <div className="flex justify-between border-b border-gray-100 pb-2">
                   <dt className="text-sm text-gray-500">LinkedIn</dt>
                   <dd className="text-sm font-medium text-[#E11D2E] hover:underline truncate max-w-[200px]">
-                    <a href={c.linkedin} target="_blank" rel="noopener noreferrer">{c.linkedin.replace('https://', '')}</a>
+                    <a href={c.linkedin} target="_blank" rel="noopener noreferrer">
+                      {c.linkedin.replace('https://', '')}
+                    </a>
                   </dd>
                 </div>
               )}
