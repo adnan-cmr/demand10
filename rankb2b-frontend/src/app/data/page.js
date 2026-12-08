@@ -426,10 +426,10 @@ export default function DataExplorer({ initialIndustry = '', initialData = null 
                         <Zap className="h-4 w-4 text-gray-400" />
                         Very responsive
                       </span>
-                      <span className="flex items-center gap-1.5 border border-gray-200 rounded-full px-3 py-1.5 shadow-sm">
+                      {/* <span className="flex items-center gap-1.5 border border-gray-200 rounded-full px-3 py-1.5 shadow-sm">
                         <Award className="h-4 w-4 text-gray-400" />
                         Completed projects in 2 countries
-                      </span>
+                      </span> */}
                     </div>
                     <div className="flex items-center gap-3 w-full sm:w-auto mt-4 sm:mt-0">
                       <button className="flex-1 sm:flex-none border border-gray-300 bg-white hover:bg-gray-50 text-gray-900 font-semibold px-6 py-2 rounded-lg text-sm transition-colors">
