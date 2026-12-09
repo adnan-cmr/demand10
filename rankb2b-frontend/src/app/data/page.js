@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { fetchDataCompanies, fetchDataFacets } from '@/services/publicDataApi';
+import { fetchDataCompanies, fetchDataFacets, fetchDataCompany } from '@/services/publicDataApi';
 import {
   Search,
   MapPin,
@@ -12,12 +12,14 @@ import {
   ChevronDown,
   SlidersHorizontal,
   CheckCircle2,
-  DollarSign,
-  Briefcase,
-  Star,
-  Zap,
-  MessageSquare,
+  Phone,
+  ExternalLink,
+  Globe,
+  Wrench,
+  Cpu,
+  FileText,
 } from 'lucide-react';
+import ExpandableTagList from '@/Componenets/Data/ExpandableTagList';
 
 const EMPTY = { q: '', industry: '', country: '', city: '', employeesMin: '', employeesMax: '', foundedFrom: '', foundedTo: '' };
 
@@ -34,11 +36,11 @@ const Field = ({ label, icon: Icon, children }) => (
 );
 
 const TopFilterSelect = ({ icon: Icon, value, onChange, options, placeholder }) => (
-  <div className="relative inline-block w-full sm:w-auto">
-    <div className="flex items-center border border-gray-300 rounded-full px-4 py-2 bg-white hover:border-gray-400 transition-colors cursor-pointer">
-      {Icon && <Icon className="h-4 w-4 text-gray-500 mr-2" />}
+  <div className="relative w-full">
+    <div className="flex items-center border border-gray-200 rounded-lg px-3 py-2.5 bg-gray-50 hover:bg-gray-100 transition-colors cursor-pointer">
+      {Icon && <Icon className="h-4 w-4 text-gray-500 mr-2 shrink-0" />}
       <select
-        className="appearance-none bg-transparent text-sm font-medium text-gray-700 pr-6 focus:outline-none cursor-pointer w-full"
+        className="appearance-none bg-transparent text-sm font-semibold text-gray-700 pr-6 focus:outline-none cursor-pointer w-full truncate"
         value={value}
         onChange={onChange}
       >
@@ -47,7 +49,7 @@ const TopFilterSelect = ({ icon: Icon, value, onChange, options, placeholder }) 
           <option key={o.slug} value={o.slug}>{o.label || o.slug}</option>
         ))}
       </select>
-      <ChevronDown className="h-4 w-4 text-gray-400 absolute right-4 pointer-events-none" />
+      <ChevronDown className="h-4 w-4 text-gray-400 absolute right-3 pointer-events-none" />
     </div>
   </div>
 );
@@ -56,7 +58,15 @@ export default function DataExplorer({ initialIndustry = '', initialData = null 
   const start = { ...EMPTY, industry: initialIndustry };
   const [filters, setFilters] = useState(start);
   const [applied, setApplied] = useState(start);
-  const [facets, setFacets] = useState(initialData?.facets || { industries: [], countries: [], cities: [] });
+  const [facets, setFacets] = useState(
+    initialData?.facets
+      ? {
+          industries: initialData.facets.industries || [],
+          countries: initialData.facets.countries || [],
+          cities: initialData.facets.cities || [],
+        }
+      : { industries: [], countries: [], cities: [] }
+  );
   const [companies, setCompanies] = useState(initialData?.companies || []);
   const [cursor, setCursor] = useState(initialData?.nextCursor ?? null);
   const [total, setTotal] = useState(initialData?.total ?? null);
@@ -69,9 +79,35 @@ export default function DataExplorer({ initialIndustry = '', initialData = null 
 
   useEffect(() => {
     if (initialData?.facets && !filters.country) return;
-    fetchDataFacets(filters.country).then((f) => f && setFacets(f));
+    fetchDataFacets(filters.country).then((f) =>
+      f &&
+      setFacets({
+        industries: f.industries || [],
+        countries: f.countries || [],
+        cities: f.cities || [],
+      })
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filters.country]);
+
+  const enrichCompaniesWithDetails = async (baseCompanies) => {
+    const enriched = await Promise.all(
+      baseCompanies.map(async (c) => {
+        if (c.services?.length > 0 || c.technologies?.length > 0) return c; 
+        
+        const full = await fetchDataCompany(c.industrySlug, c.citySlug, c.slug);
+        if (full?.company) {
+          return {
+            ...c,
+            services: full.company.services || [],
+            technologies: full.company.technologies || []
+          };
+        }
+        return c;
+      })
+    );
+    return enriched;
+  };
 
   const load = useCallback(async (params, after) => {
     if (after && loadingRef.current) return;
@@ -87,7 +123,10 @@ export default function DataExplorer({ initialIndustry = '', initialData = null 
     if (!res?.ok) {
       setError('Could not load data. Please try again.');
     } else {
-      setCompanies((prev) => (after ? [...prev, ...res.companies] : res.companies));
+      const enrichedCompanies = await enrichCompaniesWithDetails(res.companies);
+      if (id !== requestId.current) return;
+
+      setCompanies((prev) => (after ? [...prev, ...enrichedCompanies] : enrichedCompanies));
       setCursor(res.nextCursor);
       if (!after) setTotal(res.total ?? null);
     }
@@ -116,7 +155,7 @@ export default function DataExplorer({ initialIndustry = '', initialData = null 
     setApplied(EMPTY);
   };
 
-  const activeIndustry = facets.industries.find((i) => i.slug === applied.industry);
+  const activeIndustry = (facets.industries || []).find((i) => i.slug === applied.industry);
 
   const FilterSidebar = () => (
     <form onSubmit={submit} className="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-6">
@@ -177,293 +216,277 @@ export default function DataExplorer({ initialIndustry = '', initialData = null 
   );
 
   return (
-    <div className="bg-[#f8f9fa] min-h-screen pb-16 font-sans">
+    <div className="bg-[#f8f9fa] min-h-screen pb-20 font-sans">
+      
+      <div className="pt-8">
 
-      {/* ── TOP SEARCH & FILTER BAR (STICKY) ── */}
-      <div className="sticky top-[64px] z-30 bg-white border-b border-gray-200 pt-4 pb-3 shadow-sm">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Title Area */}
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mb-6">
+          <div className="flex items-center gap-3">
+            <h1 className="text-3xl font-bold text-[#0F1B3D] tracking-tight">
+              {activeIndustry ? `${activeIndustry.label} Companies` : 'All Companies'}
+            </h1>
+            <span className="text-sm font-bold text-[#E11D2E] bg-red-50 px-3 py-1 rounded-full">
+              {total ? total.toLocaleString() : '1,000+'} Total
+            </span>
+          </div>
+        </div>
 
-          <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 mb-4">
-            <div className="flex items-center gap-2">
-              <h1 className="text-2xl font-bold text-gray-900">
-                {activeIndustry ? `${activeIndustry.label} Companies` : 'All Companies'}
-              </h1>
-              <span className="text-sm text-gray-500 font-medium bg-gray-100 px-2 py-1 rounded-full">
-                {total ? total.toLocaleString() : '1,000+'} Companies
-              </span>
-            </div>
-
-            <div className="flex items-center gap-3 w-full lg:w-auto">
-              <button onClick={() => setShowMobileFilters(true)} className="lg:hidden flex items-center gap-2 text-sm font-semibold text-gray-700 bg-gray-100 px-4 py-2 rounded-full">
-                <SlidersHorizontal className="h-4 w-4" /> Filters
-              </button>
-              <div className="relative flex-1 lg:w-80">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+        {/* Sticky Filter & Search Card */}
+        <div className="sticky top-[81px] z-40 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mb-6">
+          <div className="bg-white/95 backdrop-blur-md rounded-bl-2xl rounded-br-2xl  shadow-md border border-gray-200 p-4">
+            <form onSubmit={submit} className="flex flex-col gap-3">
+              
+              <div className="relative w-full">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
                 <input
-                  className="w-full rounded-full pl-10 pr-4 py-2 border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#E11D2E] focus:border-transparent"
-                  placeholder="Search company..."
+                  className="w-full rounded-lg pl-11 pr-4 py-2.5 bg-gray-50 border border-gray-200 text-sm font-medium text-gray-900 focus:outline-none focus:ring-2 focus:ring-[#E11D2E] focus:bg-white transition-all"
+                  placeholder="Search by company name..."
                   value={filters.q}
                   onChange={set('q')}
                   onKeyDown={(e) => e.key === 'Enter' && submit(e)}
                 />
               </div>
-            </div>
-          </div>
 
-          {/* Horizontal Filter Row */}
-          <div className="flex flex-wrap items-center gap-3">
-            <TopFilterSelect
-              icon={Building2}
-              value={filters.industry}
-              onChange={set('industry')}
-              options={facets.industries}
-              placeholder="Industry"
-            />
-            <TopFilterSelect
-              icon={MapPin}
-              value={filters.country}
-              onChange={set('country')}
-              options={facets.countries}
-              placeholder="Country"
-            />
-            <TopFilterSelect
-              icon={Users}
-              value={filters.employeesMin}
-              onChange={set('employeesMin')}
-              options={[{ slug: '1-10', label: '1-10' }, { slug: '11-50', label: '11-50' }, { slug: '51-200', label: '51-200' }]}
-              placeholder="Employees"
-            />
-            <TopFilterSelect
-              icon={Calendar}
-              value={filters.foundedFrom}
-              onChange={set('foundedFrom')}
-              options={[{ slug: '2020', label: '2020+' }, { slug: '2010', label: '2010+' }, { slug: '2000', label: '2000+' }]}
-              placeholder="Founded"
-            />
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+                <div className="lg:col-span-1">
+                  <TopFilterSelect icon={Building2} value={filters.industry} onChange={set('industry')} options={facets.industries} placeholder="Industry" />
+                </div>
+                <div className="lg:col-span-1">
+                  <TopFilterSelect icon={MapPin} value={filters.country} onChange={set('country')} options={facets.countries} placeholder="Country" />
+                </div>
+                <div className="lg:col-span-1">
+                  <TopFilterSelect icon={Users} value={filters.employeesMin} onChange={set('employeesMin')} options={[{ slug: '1-10', label: '1-10' }, { slug: '11-50', label: '11-50' }, { slug: '51-200', label: '51-200' }]} placeholder="Employees" />
+                </div>
+                <div className="lg:col-span-1">
+                  <TopFilterSelect icon={Calendar} value={filters.foundedFrom} onChange={set('foundedFrom')} options={[{ slug: '2020', label: '2020+' }, { slug: '2010', label: '2010+' }, { slug: '2000', label: '2000+' }]} placeholder="Founded" />
+                </div>
 
-            <button onClick={submit} className="bg-[#E11D2E] hover:bg-red-700 text-white px-6 py-2 rounded-full text-sm font-bold transition-colors ml-auto hidden sm:block">
-              Apply
-            </button>
-            {(applied.industry || applied.country || applied.q) && (
-              <button onClick={reset} className="text-sm font-medium text-gray-500 hover:text-[#E11D2E] flex items-center gap-1">
-                <RotateCcw className="h-3 w-3" /> Clear All
-              </button>
-            )}
+                <div className="lg:col-span-1">
+                  <button type="submit" className="w-full bg-[#E11D2E] hover:bg-red-700 text-white px-4 py-2.5 rounded-lg text-sm font-bold transition-colors shadow-sm">
+                    Apply Filters
+                  </button>
+                </div>
+
+                <div className="lg:col-span-1 flex items-center gap-2">
+                  <button type="button" onClick={() => setShowMobileFilters(true)} className="lg:hidden flex-1 flex items-center justify-center gap-2 text-sm font-bold text-gray-700 bg-gray-100 hover:bg-gray-200 px-4 py-2.5 rounded-lg transition-colors">
+                    <SlidersHorizontal className="h-4 w-4" /> More
+                  </button>
+
+                  {(applied.industry || applied.country || applied.q || applied.employeesMin || applied.foundedFrom) && (
+                    <button type="button" onClick={reset} className="flex-1 lg:flex-none flex items-center justify-center gap-1 text-sm font-bold text-gray-500 hover:text-[#E11D2E] bg-gray-50 px-3 py-2.5 rounded-lg border border-gray-200 transition-colors">
+                      <RotateCcw className="h-4 w-4" /> Clear
+                    </button>
+                  )}
+                </div>
+              </div>
+            </form>
           </div>
         </div>
-      </div>
 
-      {/* ── MAIN CONTENT ── */}
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
+        {/* Main Content Area */}
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
 
-        {/* Mobile Sidebar Drawer */}
-        {showMobileFilters && (
-          <div className="fixed inset-0 z-50 lg:hidden flex justify-end">
-            <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setShowMobileFilters(false)} />
-            <div className="relative w-full max-w-xs bg-white h-full overflow-y-auto p-4 animate-slide-in-right">
-              <button onClick={() => setShowMobileFilters(false)} className="mb-4 text-gray-500 font-semibold">Close</button>
-              <FilterSidebar />
+          {showMobileFilters && (
+            <div className="fixed inset-0 z-50 lg:hidden flex justify-end">
+              <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setShowMobileFilters(false)} />
+              <div className="relative w-full max-w-xs bg-white h-full overflow-y-auto p-4 animate-slide-in-right">
+                <button onClick={() => setShowMobileFilters(false)} className="mb-4 text-gray-500 font-bold flex items-center gap-2 hover:text-black">
+                  Close
+                </button>
+                <FilterSidebar />
+              </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {/* Company List */}
-        <main>
-          {error && <div className="mb-4 p-4 bg-red-50 text-red-700 rounded-xl border border-red-100">{error}</div>}
+          <main>
+            {error && <div className="mb-6 p-4 bg-red-50 text-red-700 rounded-xl border border-red-100 font-medium">{error}</div>}
 
-          <div className="space-y-4">
-            {companies.map((c) => {
-              const rating = c.rating || 4.5;
-              const reviews = c.reviews || 12;
-              const minProject = c.minProject || '$5,000+';
-              const hourlyRate = c.hourlyRate || '$150 - $199 / hr';
-              const employeeCount = c.employees ? `${c.employees.toLocaleString()}` : '250 - 999';
-              const locationStr = [c.city, c.country].filter(Boolean).join(', ') || 'Serves India';
+            <div className="space-y-6">
+              {companies.map((c) => {
+                const employeeCount = c.employees ? c.employees.toLocaleString() : null;
+                const locationStr = [c.city, c.country].filter(Boolean).join(', ') || null;
+                const fullAddress = [c.street, c.city, c.state, c.postalCode, c.country].filter(Boolean).join(', ');
 
-              return (
-                <Link
-                  key={c._id}
-                  href={`/data/${c.industrySlug}/${c.citySlug}/${c.slug}`}
-                  className="block bg-white border border-gray-200 rounded-xl hover:shadow-md transition-all duration-200"
-                >
-                  <div className="p-6">
-                    <div className="flex flex-col lg:flex-row gap-8">
-
-                      {/* Left Column (Logo & Info) */}
-                      <div className="lg:w-1/3 shrink-0">
-                        <div className="flex items-start gap-4">
-                          {c.logo ? (
-                            <div className="w-16 h-16 rounded-xl bg-white border border-gray-100 p-1.5 flex items-center justify-center shadow-sm shrink-0">
-                              {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img src={c.logo} alt={`${c.name} logo`} className="max-w-full max-h-full object-contain" />
-                            </div>
-                          ) : (
-                            <div className="w-16 h-16 rounded-xl bg-[#0F1B3D] flex items-center justify-center text-2xl font-extrabold text-white shrink-0 shadow-sm">
-                              {c.name?.[0]?.toUpperCase()}
-                            </div>
-                          )}
-
-                          <div>
-                            <h2 className="text-xl font-bold text-gray-900 leading-tight flex items-center gap-2 flex-wrap group-hover:text-[#E11D2E] transition-colors">
-                              {c.name}
-                              <CheckCircle2 className="h-4 w-4 text-[#E11D2E] fill-[#E11D2E] text-white" title="Verified" />
-                            </h2>
-                            <div className="flex items-center gap-2 mt-1">
-                              {/* <div className="flex items-center text-[#E11D2E]">
-                                {[1, 2, 3, 4, 5].map((star) => (
-                                  <Star key={star} className={`h-3.5 w-3.5 ${star <= Math.round(rating) ? 'fill-current' : 'text-gray-300'}`} />
-                                ))}
+                return (
+                  <div
+                    key={c._id}
+                    className="bg-white border border-gray-200 rounded-2xl hover:shadow-xl transition-all duration-300 group overflow-hidden"
+                  >
+                    {/* NOT A LINK ANYMORE - Prevents tag clicks from redirecting */}
+                    <div className="block p-6 sm:p-8">
+                      <div className="flex flex-col lg:flex-row gap-8">
+                        
+                        {/* Left Column: Logo, Core Data, Website */}
+                        <div className="lg:w-[30%] shrink-0">
+                          <div className="flex items-start gap-4">
+                            {c.logo ? (
+                              <div className="w-16 h-16 rounded-xl bg-white border border-gray-100 p-2 flex items-center justify-center shadow-sm shrink-0">
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img src={c.logo} alt={`${c.name} logo`} className="max-w-full max-h-full object-contain" />
                               </div>
-                              <span className="text-sm font-bold text-gray-900">{rating.toFixed(1)}</span>
-                              <span className="text-sm text-gray-500">({reviews} reviews)</span> */}
-                            </div>
-                          </div>
-                        </div>
+                            ) : (
+                              <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-[#0F1B3D] to-[#1d2f63] flex items-center justify-center text-2xl font-extrabold text-white shrink-0 shadow-sm">
+                                {c.name?.[0]?.toUpperCase()}
+                              </div>
+                            )}
 
-                        <div className="mt-6 space-y-3">
-                          {/* <div className="flex items-center gap-2 text-sm text-gray-600">
-                            <DollarSign className="h-4 w-4 text-gray-400" />
-                            <span>Min. project size: <strong className="text-gray-900">{minProject}</strong></span>
-                          </div>
-                          <div className="flex items-center gap-2 text-sm text-gray-600">
-                            <Briefcase className="h-4 w-4 text-gray-400" />
-                            <span>Hourly Rate: <strong className="text-gray-900">{hourlyRate}</strong></span>
-                          </div> */}
-                          <div className="flex items-center gap-2 text-sm text-gray-600">
-                            <Users className="h-4 w-4 text-gray-400" />
-                            <span>Employees: <strong className="text-gray-900">{employeeCount}</strong></span>
-                          </div>
-                          <div className="flex items-center gap-2 text-sm text-gray-600">
-                            <MapPin className="h-4 w-4 text-gray-400" />
-                            <span>Location: <strong className="text-gray-900">{locationStr}</strong></span>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Right Column (Description only — services removed) */}
-                      {/* <div className="lg:w-2/3 lg:border-l lg:border-gray-100 lg:pl-8 mt-6 lg:mt-0">
-                        <p className="text-sm text-gray-600 leading-relaxed line-clamp-5">
-                          {c.description || `${c.name}${c.industry ? ` is a company in ${c.industry}` : ''}${locationStr ? ` based in ${locationStr}` : ''}.`}
-                        </p>
-                        <span className="inline-block text-sm text-[#0F1B3D] font-semibold mt-3">
-                          View full profile →
-                        </span>
-                      </div> */}
-                      {/* Right Column — Description + Services + Technologies */}
-                      <div className="lg:w-2/3 lg:border-l lg:border-gray-100 lg:pl-8 mt-6 lg:mt-0 space-y-3">
-                        <p className="text-sm text-gray-600 leading-relaxed line-clamp-3">
-                          {c.description || `${c.name}${c.industry ? ` is a company in ${c.industry}` : ''}${locationStr ? ` based in ${locationStr}` : ''}.`}
-                        </p>
-
-                        {Array.isArray(c.services) && c.services.length > 0 && (
-                          <div>
-                            <p className="text-[10px] font-bold uppercase tracking-wide text-gray-400 mb-1.5">Services</p>
-                            <div className="flex flex-wrap gap-1.5">
-                              {c.services.slice(0, 3).map((service, i) => (
-                                <span key={i} className="text-xs bg-red-50 text-[#E11D2E] px-2 py-0.5 rounded-full">
-                                  {service}
-                                </span>
-                              ))}
-                              {c.services.length > 3 && (
-                                <span className="text-xs text-gray-500 px-2 py-0.5">
-                                  +{c.services.length - 3} more
+                            <div>
+                              {/* Name is now a Link */}
+                              <Link href={`/data/${c.industrySlug}/${c.citySlug}/${c.slug}`}>
+                                <h2 className="text-xl font-bold text-[#0F1B3D] leading-tight hover:text-[#E11D2E] transition-colors flex items-center gap-1.5">
+                                  {c.name}
+                                  <CheckCircle2 className="h-4 w-4 text-[#E11D2E] shrink-0" title="Verified" />
+                                </h2>
+                              </Link>
+                              {c.industry && (
+                                <span className="inline-block mt-2 text-xs font-semibold bg-gray-50 text-gray-600 border border-gray-200 rounded-md px-2 py-0.5">
+                                  {c.industry}
                                 </span>
                               )}
                             </div>
                           </div>
-                        )}
 
-                        {Array.isArray(c.technologies) && c.technologies.length > 0 && (
+                          <div className="mt-6 space-y-3">
+                            {employeeCount && (
+                              <div className="flex items-center gap-2 text-sm text-gray-600">
+                                <Users className="h-4 w-4 text-gray-400" />
+                                <span>{employeeCount} employees</span>
+                              </div>
+                            )}
+                            {locationStr && (
+                              <div className="flex items-center gap-2 text-sm text-gray-600">
+                                <MapPin className="h-4 w-4 text-gray-400" />
+                                <span className="truncate">{locationStr}</span>
+                              </div>
+                            )}
+                            {/* Moved Full Address to Left Column */}
+                            {fullAddress && (
+                              <div className="flex items-start gap-2 text-sm text-gray-600">
+                                <Building2 className="h-4 w-4 text-gray-400 shrink-0 mt-0.5" />
+                                <span className="leading-snug">{fullAddress}</span>
+                              </div>
+                            )}
+                            {c.foundedYear && (
+                              <div className="flex items-center gap-2 text-sm text-gray-600">
+                                <Calendar className="h-4 w-4 text-gray-400" />
+                                <span>Founded in {c.foundedYear}</span>
+                              </div>
+                            )}
+                            {c.phone && (
+                              <div className="flex items-center gap-2 text-sm text-gray-600">
+                                <Phone className="h-4 w-4 text-gray-400" />
+                                <a href={`tel:${c.phone}`} className="hover:text-[#E11D2E]">{c.phone}</a>
+                              </div>
+                            )}
+                            {c.website && (
+                              <div className="flex items-center gap-2 text-sm text-gray-600">
+                                <Globe className="h-4 w-4 text-gray-400" />
+                                <a href={c.website} target="_blank" rel="noopener noreferrer nofollow" className="hover:text-[#E11D2E] truncate max-w-[200px]">
+                                  {c.website.replace(/^https?:\/\//, '')}
+                                </a>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Right Column: Description + Services + Tech */}
+                        <div className="lg:w-[70%] lg:border-l lg:border-gray-100 lg:pl-8 mt-4 lg:mt-0 flex flex-col justify-between">
                           <div>
-                            <p className="text-[10px] font-bold uppercase tracking-wide text-gray-400 mb-1.5">Technologies</p>
-                            <div className="flex flex-wrap gap-1.5">
-                              {c.technologies.slice(0, 4).map((tech, i) => (
-                                <span key={i} className="text-xs bg-gray-100 text-gray-700 px-2 py-0.5 rounded-full">
-                                  {tech}
-                                </span>
-                              ))}
-                              {c.technologies.length > 4 && (
-                                <span className="text-xs text-gray-500 px-2 py-0.5">
-                                  +{c.technologies.length - 4} more
-                                </span>
+                            <div className="flex items-start gap-2 text-sm text-gray-600 leading-relaxed">
+                              <FileText className="h-4 w-4 text-gray-400 shrink-0 mt-0.5" />
+                              {/* Reduced description to 3 lines */}
+                              <p className="line-clamp-3">
+                                {c.description || `${c.name} is a company${c.industry ? ` in ${c.industry}` : ''}${locationStr ? ` based in ${locationStr}` : ''}.`}
+                              </p>
+                            </div>
+
+                            <div className="mt-5 space-y-4">
+                              {Array.isArray(c.services) && c.services.length > 0 && (
+                                <div>
+                                  <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-2 flex items-center gap-1.5">
+                                    <Wrench className="h-3.5 w-3.5" /> Services Provided
+                                  </p>
+                                  <ExpandableTagList items={c.services} initialCount={3} variant="red" />
+                                </div>
+                              )}
+
+                              {Array.isArray(c.technologies) && c.technologies.length > 0 && (
+                                <div>
+                                  <p className="text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-2 flex items-center gap-1.5">
+                                    <Cpu className="h-3.5 w-3.5" /> Technologies Used
+                                  </p>
+                                  <ExpandableTagList items={c.technologies} initialCount={3} variant="gray" />
+                                </div>
                               )}
                             </div>
                           </div>
-                        )}
+                        </div>
+                      </div>
+                    </div>
 
-                        <span className="inline-block text-sm text-[#0F1B3D] font-semibold">
-                          View full profile →
-                        </span>
+                    {/* Card Footer Actions */}
+                    <div className="bg-gray-50 border-t border-gray-100 px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+                      <div className="text-sm text-gray-500 flex items-center gap-1.5 w-full sm:w-auto font-medium">
+                        <CheckCircle2 className="h-4 w-4 text-green-500" /> Verified Profile
+                      </div>
+                      <div className="flex items-center gap-3 w-full sm:w-auto">
+                        <Link 
+                          href={`/data/${c.industrySlug}/${c.citySlug}/${c.slug}`}
+                          className="flex-1 sm:flex-none border border-gray-300 bg-white hover:bg-gray-50 text-[#0F1B3D] font-bold px-6 py-2.5 rounded-lg text-sm transition-colors text-center"
+                        >
+                          View Profile
+                        </Link>
+                        {c.website && (
+                          <a
+                            href={c.website}
+                            target="_blank"
+                            rel="noopener noreferrer nofollow"
+                            className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 bg-[#E11D2E] hover:bg-red-700 text-white font-bold px-6 py-2.5 rounded-lg text-sm transition-colors text-center shadow-sm"
+                          >
+                            Visit Website <ExternalLink className="h-3.5 w-3.5" />
+                          </a>
+                        )}
                       </div>
                     </div>
                   </div>
-
-                  {/* Bottom Action Bar */}
-                  <div className="bg-white border-t border-gray-100 px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-4 rounded-b-xl">
-                    <div className="flex flex-wrap gap-3 text-sm text-gray-600">
-                      {/* <span className="flex items-center gap-1.5 border border-gray-200 rounded-full px-3 py-1.5 shadow-sm">
-                        <MessageSquare className="h-4 w-4 text-gray-400" />
-                        Detail-oriented
-                      </span> */}
-                      {/* <span className="flex items-center gap-1.5 border border-gray-200 rounded-full px-3 py-1.5 shadow-sm">
-                        <Star className="h-4 w-4 text-gray-400" />
-                        {rating.toFixed(1)} out of 5.0 rating
-                      </span> */}
-                      {/* <span className="flex items-center gap-1.5 border border-gray-200 rounded-full px-3 py-1.5 shadow-sm">
-                        <Zap className="h-4 w-4 text-gray-400" />
-                        Very responsive
-                      </span> */}
-                    </div>
-                    <div className="flex items-center gap-3 w-full sm:w-auto mt-4 sm:mt-0">
-                      <span className="flex-1 sm:flex-none border border-gray-300 bg-white text-gray-900 font-semibold px-6 py-2 rounded-lg text-sm text-center">
-                        View Profile
-                      </span>
-                      <a
-                        href={c.website || '#'}
-                        target="_blank"
-                        rel="noopener noreferrer nofollow"
-                        onClick={(e) => e.stopPropagation()}
-                        className="flex-1 sm:flex-none bg-[#E11D2E] hover:bg-red-700 text-white font-semibold px-6 py-2 rounded-lg text-sm transition-colors text-center"
-                      >
-                        Visit Website
-                      </a>
-                    </div>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-
-          {/* Empty / Loading States */}
-          {!loading && !companies.length && !error && (
-            <div className="text-center py-20 bg-white rounded-xl border border-gray-200">
-              <Building2 className="h-12 w-12 text-gray-300 mx-auto mb-4" />
-              <h3 className="text-xl font-bold text-gray-700">No companies found</h3>
-              <p className="text-gray-500 mt-2">Try adjusting your filters or search terms.</p>
-              <button onClick={reset} className="mt-6 text-[#E11D2E] font-semibold hover:underline">
-                Clear all filters
-              </button>
+                );
+              })}
             </div>
-          )}
 
-          {loading && (
-            <div className="flex justify-center py-10">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#E11D2E]"></div>
-            </div>
-          )}
+            {/* Empty / Loading States */}
+            {!loading && !companies.length && !error && (
+              <div className="text-center py-24 bg-white rounded-2xl border border-gray-200 shadow-sm mt-6">
+                <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gray-50 mb-4">
+                  <Building2 className="h-8 w-8 text-gray-400" />
+                </div>
+                <h3 className="text-xl font-bold text-[#0F1B3D]">No companies found</h3>
+                <p className="text-gray-500 mt-2">Try adjusting your filters or search terms.</p>
+                <button onClick={reset} className="mt-6 text-[#E11D2E] font-bold hover:underline">
+                  Clear all filters
+                </button>
+              </div>
+            )}
 
-          {/* Load More */}
-          {cursor && !loading && (
-            <div className="mt-8 text-center">
-              <button
-                onClick={() => load(applied, cursor)}
-                className="bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 px-8 py-3 rounded-full font-bold transition-colors shadow-sm"
-              >
-                Load More Companies
-              </button>
-            </div>
-          )}
-        </main>
+            {loading && (
+              <div className="flex justify-center py-20">
+                <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-[#E11D2E]"></div>
+              </div>
+            )}
+
+            {/* Load More */}
+            {cursor && !loading && (
+              <div className="mt-10 text-center">
+                <button
+                  onClick={() => load(applied, cursor)}
+                  className="bg-white border-2 border-[#0F1B3D] text-[#0F1B3D] hover:bg-[#0F1B3D] hover:text-white px-10 py-3.5 rounded-xl font-bold transition-all shadow-sm"
+                >
+                  Load More Companies
+                </button>
+              </div>
+            )}
+          </main>
+        </div>
       </div>
     </div>
   );

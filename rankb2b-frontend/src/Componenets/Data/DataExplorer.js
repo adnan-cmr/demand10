@@ -2,49 +2,101 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { fetchDataCompanies, fetchDataFacets } from '@/services/publicDataApi';
+import {
+  Search,
+  MapPin,
+  Users,
+  Calendar,
+  Building2,
+  RotateCcw,
+  ChevronDown,
+  SlidersHorizontal,
+  CheckCircle2,
+  Star,
+  Phone,
+} from 'lucide-react';
+import ExpandableTagList from '@/Componenets/Data/ExpandableTagList';
 
 const EMPTY = { q: '', industry: '', country: '', city: '', employeesMin: '', employeesMax: '', foundedFrom: '', foundedTo: '' };
 
-const input = 'w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-red-400';
+const inputBase = 'w-full border border-gray-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#E11D2E] focus:border-transparent transition-all';
 
-const Field = ({ label, children }) => (
+const Field = ({ label, icon: Icon, children }) => (
   <label className="block">
-    <span className="block text-xs font-semibold uppercase tracking-wide text-gray-500 mb-1">{label}</span>
+    <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-gray-500 mb-2">
+      {Icon && <Icon className="h-3.5 w-3.5" />}
+      {label}
+    </span>
     {children}
   </label>
+);
+
+const TopFilterSelect = ({ icon: Icon, value, onChange, options, placeholder }) => (
+  <div className="relative inline-block w-full sm:w-auto">
+    <div className="flex items-center border border-gray-300 rounded-full px-4 py-2 bg-white hover:border-gray-400 transition-colors cursor-pointer">
+      {Icon && <Icon className="h-4 w-4 text-gray-500 mr-2" />}
+      <select
+        className="appearance-none bg-transparent text-sm font-medium text-gray-700 pr-6 focus:outline-none cursor-pointer w-full"
+        value={value}
+        onChange={onChange}
+      >
+        <option value="">{placeholder}</option>
+        {options.map((o) => (
+          <option key={o.slug} value={o.slug}>{o.label || o.slug}</option>
+        ))}
+      </select>
+      <ChevronDown className="h-4 w-4 text-gray-400 absolute right-4 pointer-events-none" />
+    </div>
+  </div>
 );
 
 export default function DataExplorer({ initialIndustry = '', initialData = null }) {
   const start = { ...EMPTY, industry: initialIndustry };
   const [filters, setFilters] = useState(start);
   const [applied, setApplied] = useState(start);
-  const [facets, setFacets] = useState(initialData?.facets || { industries: [], countries: [], cities: [] });
+  const [facets, setFacets] = useState(
+    initialData?.facets
+      ? {
+          industries: initialData.facets.industries || [],
+          countries: initialData.facets.countries || [],
+          cities: initialData.facets.cities || [],
+        }
+      : { industries: [], countries: [], cities: [] }
+  );
   const [companies, setCompanies] = useState(initialData?.companies || []);
   const [cursor, setCursor] = useState(initialData?.nextCursor ?? null);
   const [total, setTotal] = useState(initialData?.total ?? null);
   const [loading, setLoading] = useState(!initialData);
   const [error, setError] = useState('');
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
   const requestId = useRef(0);
   const loadingRef = useRef(!initialData);
-  // the server already rendered the first page; skip refetching it on mount
   const skipInitial = useRef(Boolean(initialData));
 
   useEffect(() => {
     if (initialData?.facets && !filters.country) return;
-    fetchDataFacets(filters.country).then((f) => f && setFacets(f));
+    fetchDataFacets(filters.country).then((f) =>
+      f &&
+      setFacets({
+        industries: f.industries || [],
+        countries: f.countries || [],
+        cities: f.cities || [],
+      })
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filters.country]);
 
   const load = useCallback(async (params, after) => {
-    // a pending load-more must not fire with a cursor from before a filter change
     if (after && loadingRef.current) return;
     const id = ++requestId.current;
     loadingRef.current = true;
     if (!after) setCursor(null);
     setLoading(true);
     setError('');
+
     const res = await fetchDataCompanies({ ...params, after });
     if (id !== requestId.current) return;
+
     if (!res?.ok) {
       setError('Could not load data. Please try again.');
     } else {
@@ -65,130 +117,313 @@ export default function DataExplorer({ initialIndustry = '', initialData = null 
   }, [applied, load]);
 
   const set = (k) => (e) => setFilters((f) => ({ ...f, [k]: e.target.value, ...(k === 'country' ? { city: '' } : {}) }));
+
   const submit = (e) => {
-    e.preventDefault();
+    if (e) e.preventDefault();
     setApplied(filters);
+    setShowMobileFilters(false);
   };
+
   const reset = () => {
     setFilters(EMPTY);
     setApplied(EMPTY);
   };
 
-  const activeIndustry = facets.industries.find((i) => i.slug === applied.industry);
+  const activeIndustry = (facets.industries || []).find((i) => i.slug === applied.industry);
+
+  const FilterSidebar = () => (
+    <form onSubmit={submit} className="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm space-y-6">
+      <div className="flex items-center justify-between pb-4 border-b border-gray-100">
+        <h2 className="font-bold text-lg text-[#0F1B3D] flex items-center gap-2">
+          <SlidersHorizontal className="h-5 w-5 text-gray-400" /> Filters
+        </h2>
+        <button type="button" onClick={reset} className="text-xs font-semibold text-gray-500 hover:text-[#E11D2E] flex items-center gap-1">
+          <RotateCcw className="h-3 w-3" /> Reset
+        </button>
+      </div>
+
+      <Field label="Industry" icon={Building2}>
+        <select className={inputBase} value={filters.industry} onChange={set('industry')}>
+          <option value="">All industries</option>
+          {facets.industries.map((i) => (
+            <option key={i.slug} value={i.slug}>{i.label || i.slug} ({i.count.toLocaleString()})</option>
+          ))}
+        </select>
+      </Field>
+
+      <Field label="Country" icon={MapPin}>
+        <select className={inputBase} value={filters.country} onChange={set('country')}>
+          <option value="">All countries</option>
+          {facets.countries.map((c) => (
+            <option key={c.slug} value={c.slug}>{c.label} ({c.count.toLocaleString()})</option>
+          ))}
+        </select>
+      </Field>
+
+      <Field label="City" icon={MapPin}>
+        <select className={inputBase} value={filters.city} onChange={set('city')} disabled={!filters.country}>
+          <option value="">{filters.country ? 'All cities' : 'Select a country first'}</option>
+          {facets.cities.map((c) => (
+            <option key={c.slug} value={c.slug}>{c.label || c.slug} ({c.count.toLocaleString()})</option>
+          ))}
+        </select>
+      </Field>
+
+      <Field label="Employees" icon={Users}>
+        <div className="grid grid-cols-2 gap-2">
+          <input className={inputBase} type="number" min="0" placeholder="Min" value={filters.employeesMin} onChange={set('employeesMin')} />
+          <input className={inputBase} type="number" min="0" placeholder="Max" value={filters.employeesMax} onChange={set('employeesMax')} />
+        </div>
+      </Field>
+
+      <Field label="Founded Year" icon={Calendar}>
+        <div className="grid grid-cols-2 gap-2">
+          <input className={inputBase} type="number" placeholder="From" value={filters.foundedFrom} onChange={set('foundedFrom')} />
+          <input className={inputBase} type="number" placeholder="To" value={filters.foundedTo} onChange={set('foundedTo')} />
+        </div>
+      </Field>
+
+      <button type="submit" className="w-full bg-[#E11D2E] hover:bg-red-700 text-white px-4 py-3 rounded-xl font-bold transition-colors shadow-md">
+        Apply Filters
+      </button>
+    </form>
+  );
 
   return (
-    <div className="bg-gray-50 min-h-screen">
-      <section className="bg-gradient-to-r from-[#0F1B3D] to-[#1d2f63] text-white">
-        <div className="max-w-7xl mx-auto px-4 py-12">
-          <h1 className="text-3xl sm:text-4xl font-bold">
-            {activeIndustry ? `${activeIndustry.label} companies` : 'Company Data'}
-          </h1>
-          <p className="mt-2 text-blue-100 max-w-2xl">
-            Search our company database by name, industry, location, size and founding year
-            {total ? ` — ${total.toLocaleString()} companies` : ''}.
-          </p>
-          <form onSubmit={submit} className="mt-6 flex flex-col sm:flex-row gap-3 max-w-2xl">
-            <input
-              className="flex-1 rounded-lg px-4 py-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-red-400"
-              placeholder="Search company name…"
-              aria-label="Search company name"
-              value={filters.q}
-              onChange={set('q')}
-            />
-            <button type="submit" className="bg-[#E11D2E] hover:bg-red-700 px-6 py-3 rounded-lg font-semibold">Search</button>
-          </form>
-        </div>
-      </section>
+    <div className="bg-[#f8f9fa] min-h-screen pb-16 font-sans">
 
-      <div className="max-w-7xl mx-auto px-4 py-8 grid lg:grid-cols-[18rem_1fr] gap-6">
-        <aside>
-          <form onSubmit={submit} className="bg-white border rounded-xl p-4 space-y-4 lg:sticky lg:top-4">
-            <h2 className="font-bold text-[#0F1B3D]">Filters</h2>
-            <Field label="Industry">
-              <select className={input} value={filters.industry} onChange={set('industry')}>
-                <option value="">All industries</option>
-                {facets.industries.map((i) => (
-                  <option key={i.slug} value={i.slug}>{i.label || i.slug} ({i.count.toLocaleString()})</option>
-                ))}
-              </select>
-            </Field>
-            <Field label="Country">
-              <select className={input} value={filters.country} onChange={set('country')}>
-                <option value="">All countries</option>
-                {facets.countries.map((c) => (
-                  <option key={c.slug} value={c.slug}>{c.label} ({c.count.toLocaleString()})</option>
-                ))}
-              </select>
-            </Field>
-            <Field label="City">
-              <select className={input} value={filters.city} onChange={set('city')} disabled={!filters.country}>
-                <option value="">{filters.country ? 'All cities' : 'Select a country first'}</option>
-                {facets.cities.map((c) => (
-                  <option key={c.slug} value={c.slug}>{c.label || c.slug} ({c.count.toLocaleString()})</option>
-                ))}
-              </select>
-            </Field>
-            <Field label="Employees">
-              <div className="grid grid-cols-2 gap-2">
-                <input className={input} type="number" min="0" placeholder="Min" value={filters.employeesMin} onChange={set('employeesMin')} />
-                <input className={input} type="number" min="0" placeholder="Max" value={filters.employeesMax} onChange={set('employeesMax')} />
-              </div>
-            </Field>
-            <Field label="Founded">
-              <div className="grid grid-cols-2 gap-2">
-                <input className={input} type="number" placeholder="From" value={filters.foundedFrom} onChange={set('foundedFrom')} />
-                <input className={input} type="number" placeholder="To" value={filters.foundedTo} onChange={set('foundedTo')} />
-              </div>
-            </Field>
-            <div className="flex gap-2">
-              <button type="submit" className="flex-1 bg-[#E11D2E] text-white px-4 py-2 rounded-lg font-semibold">Apply</button>
-              <button type="button" onClick={reset} className="border px-4 py-2 rounded-lg">Reset</button>
+      {/* TOP SEARCH & FILTER BAR */}
+      <div className="sticky top-[64px] z-30 bg-white border-b border-gray-200 pt-4 pb-3 shadow-sm">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+
+          <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 mb-4">
+            <div className="flex items-center gap-2">
+              <h1 className="text-2xl font-bold text-gray-900">
+                {activeIndustry ? `${activeIndustry.label} Companies` : 'All Companies'}
+              </h1>
+              <span className="text-sm text-gray-500 font-medium bg-gray-100 px-2 py-1 rounded-full">
+                {total ? total.toLocaleString() : '1,000+'} Companies
+              </span>
             </div>
-          </form>
-        </aside>
 
+            <div className="flex items-center gap-3 w-full lg:w-auto">
+              <button onClick={() => setShowMobileFilters(true)} className="lg:hidden flex items-center gap-2 text-sm font-semibold text-gray-700 bg-gray-100 px-4 py-2 rounded-full">
+                <SlidersHorizontal className="h-4 w-4" /> Filters
+              </button>
+              <div className="relative flex-1 lg:w-80">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                <input
+                  className="w-full rounded-full pl-10 pr-4 py-2 border border-gray-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#E11D2E] focus:border-transparent"
+                  placeholder="Search company..."
+                  value={filters.q}
+                  onChange={set('q')}
+                  onKeyDown={(e) => e.key === 'Enter' && submit(e)}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Horizontal Filter Row */}
+          <div className="flex flex-wrap items-center gap-3">
+            <TopFilterSelect
+              icon={Building2}
+              value={filters.industry}
+              onChange={set('industry')}
+              options={facets.industries}
+              placeholder="Industry"
+            />
+            <TopFilterSelect
+              icon={MapPin}
+              value={filters.country}
+              onChange={set('country')}
+              options={facets.countries}
+              placeholder="Country"
+            />
+            <TopFilterSelect
+              icon={Users}
+              value={filters.employeesMin}
+              onChange={set('employeesMin')}
+              options={[{ slug: '1-10', label: '1-10' }, { slug: '11-50', label: '11-50' }, { slug: '51-200', label: '51-200' }]}
+              placeholder="Employees"
+            />
+            <TopFilterSelect
+              icon={Calendar}
+              value={filters.foundedFrom}
+              onChange={set('foundedFrom')}
+              options={[{ slug: '2020', label: '2020+' }, { slug: '2010', label: '2010+' }, { slug: '2000', label: '2000+' }]}
+              placeholder="Founded"
+            />
+
+            <button onClick={submit} className="bg-[#E11D2E] hover:bg-red-700 text-white px-6 py-2 rounded-full text-sm font-bold transition-colors ml-auto hidden sm:block">
+              Apply
+            </button>
+            {(applied.industry || applied.country || applied.q) && (
+              <button onClick={reset} className="text-sm font-medium text-gray-500 hover:text-[#E11D2E] flex items-center gap-1">
+                <RotateCcw className="h-3 w-3" /> Clear All
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* MAIN CONTENT */}
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
+
+        {/* Mobile Sidebar Drawer */}
+        {showMobileFilters && (
+          <div className="fixed inset-0 z-50 lg:hidden flex justify-end">
+            <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setShowMobileFilters(false)} />
+            <div className="relative w-full max-w-xs bg-white h-full overflow-y-auto p-4 animate-slide-in-right">
+              <button onClick={() => setShowMobileFilters(false)} className="mb-4 text-gray-500 font-semibold">Close</button>
+              <FilterSidebar />
+            </div>
+          </div>
+        )}
+
+        {/* Company List */}
         <main>
-          {error && <p className="mb-4 text-red-600">{error}</p>}
+          {error && <div className="mb-4 p-4 bg-red-50 text-red-700 rounded-xl border border-red-100">{error}</div>}
 
-          <ul className="space-y-3">
-            {companies.map((c) => (
-              <li key={c._id}>
+          <div className="space-y-4">
+            {companies.map((c) => {
+              const employeeCount = c.employees ? `${c.employees.toLocaleString()}` : '250 - 999';
+              const locationStr = [c.city, c.country].filter(Boolean).join(', ') || 'Serves India';
+
+              return (
                 <Link
+                  key={c._id}
                   href={`/data/${c.industrySlug}/${c.citySlug}/${c.slug}`}
-                  className="flex gap-4 bg-white border rounded-xl p-4 hover:shadow-md hover:border-[#E11D2E]/40 transition"
+                  className="block bg-white border border-gray-200 rounded-xl hover:shadow-md transition-all duration-200"
                 >
-                  {c.logo ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={c.logo} alt={`${c.name} logo`} className="w-14 h-14 rounded-lg object-contain bg-gray-50 border shrink-0" loading="lazy" />
-                  ) : (
-                    <div className="w-14 h-14 rounded-lg bg-gray-100 flex items-center justify-center text-xl font-bold text-gray-500 shrink-0">
-                      {c.name?.[0]?.toUpperCase()}
+                  <div className="p-6">
+                    <div className="flex flex-col lg:flex-row gap-8">
+
+                      {/* Left Column */}
+                      <div className="lg:w-1/3 shrink-0">
+                        <div className="flex items-start gap-4">
+                          {c.logo ? (
+                            <div className="w-16 h-16 rounded-xl bg-white border border-gray-100 p-1.5 flex items-center justify-center shadow-sm shrink-0">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img src={c.logo} alt={`${c.name} logo`} className="max-w-full max-h-full object-contain" />
+                            </div>
+                          ) : (
+                            <div className="w-16 h-16 rounded-xl bg-[#0F1B3D] flex items-center justify-center text-2xl font-extrabold text-white shrink-0 shadow-sm">
+                              {c.name?.[0]?.toUpperCase()}
+                            </div>
+                          )}
+
+                          <div>
+                            <h2 className="text-xl font-bold text-gray-900 leading-tight flex items-center gap-2 flex-wrap">
+                              {c.name}
+                              <CheckCircle2 className="h-4 w-4 text-[#E11D2E] fill-[#E11D2E] text-white" title="Verified" />
+                            </h2>
+                            {c.industry && (
+                              <span className="inline-block mt-1 text-xs bg-red-50 text-[#E11D2E] rounded-full px-2.5 py-0.5">
+                                {c.industry}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="mt-6 space-y-3">
+                          <div className="flex items-center gap-2 text-sm text-gray-600">
+                            <Users className="h-4 w-4 text-gray-400" />
+                            <span>Employees: <strong className="text-gray-900">{employeeCount}</strong></span>
+                          </div>
+                          <div className="flex items-center gap-2 text-sm text-gray-600">
+                            <MapPin className="h-4 w-4 text-gray-400" />
+                            <span>Location: <strong className="text-gray-900">{locationStr}</strong></span>
+                          </div>
+                          {c.phone && (
+                            <div className="flex items-center gap-2 text-sm text-gray-600">
+                              <Phone className="h-4 w-4 text-gray-400" />
+                              <span><a href={`tel:${c.phone}`} className="hover:text-[#E11D2E]">{c.phone}</a></span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Right Column — Description + Services + Technologies */}
+                      <div className="lg:w-2/3 lg:border-l lg:border-gray-100 lg:pl-8 mt-6 lg:mt-0 space-y-3">
+                        <p className="text-sm text-gray-600 leading-relaxed line-clamp-3">
+                          {c.description || `${c.name}${c.industry ? ` is a company in ${c.industry}` : ''}${locationStr ? ` based in ${locationStr}` : ''}.`}
+                        </p>
+
+                        {Array.isArray(c.services) && c.services.length > 0 && (
+                          <div>
+                            <p className="text-[10px] font-bold uppercase tracking-wide text-gray-400 mb-1.5">Services</p>
+                            <ExpandableTagList items={c.services} initialCount={3} variant="red" />
+                          </div>
+                        )}
+
+                        {Array.isArray(c.technologies) && c.technologies.length > 0 && (
+                          <div>
+                            <p className="text-[10px] font-bold uppercase tracking-wide text-gray-400 mb-1.5">Technologies</p>
+                            <ExpandableTagList items={c.technologies} initialCount={3} variant="gray" />
+                          </div>
+                        )}
+
+                        <span className="inline-block text-sm text-[#0F1B3D] font-semibold">
+                          View full profile →
+                        </span>
+                      </div>
                     </div>
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                      <h2 className="font-semibold text-[#0F1B3D] text-lg">{c.name}</h2>
-                      {c.industry && <span className="text-xs bg-red-50 text-red-700 rounded-full px-2.5 py-0.5">{c.industry}</span>}
+                  </div>
+
+                  {/* Bottom Action Bar */}
+                  <div className="bg-white border-t border-gray-100 px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-4 rounded-b-xl">
+                    <div className="flex flex-wrap gap-3 text-sm text-gray-600">
+                      <span className="flex items-center gap-1.5 border border-gray-200 rounded-full px-3 py-1.5 shadow-sm">
+                        <CheckCircle2 className="h-4 w-4 text-gray-400" />
+                        Verified
+                      </span>
                     </div>
-                    {c.description && <p className="text-sm text-gray-600 mt-1 line-clamp-2">{c.description}</p>}
-                    <p className="text-xs text-gray-500 mt-2 flex flex-wrap gap-x-4">
-                      {(c.city || c.country) && <span>📍 {[c.city, c.country].filter(Boolean).join(', ')}</span>}
-                      {c.employees ? <span>👥 {c.employees.toLocaleString()} employees</span> : null}
-                      {c.foundedYear ? <span>Founded {c.foundedYear}</span> : null}
-                    </p>
+                    <div className="flex items-center gap-3 w-full sm:w-auto mt-4 sm:mt-0">
+                      <span className="flex-1 sm:flex-none border border-gray-300 bg-white text-gray-900 font-semibold px-6 py-2 rounded-lg text-sm text-center">
+                        View Profile
+                      </span>
+                      <a
+                        href={c.website || '#'}
+                        target="_blank"
+                        rel="noopener noreferrer nofollow"
+                        onClick={(e) => e.stopPropagation()}
+                        className="flex-1 sm:flex-none bg-[#E11D2E] hover:bg-red-700 text-white font-semibold px-6 py-2 rounded-lg text-sm transition-colors text-center"
+                      >
+                        Visit Website
+                      </a>
+                    </div>
                   </div>
                 </Link>
-              </li>
-            ))}
-          </ul>
+              );
+            })}
+          </div>
 
-          {!loading && !companies.length && !error && <p className="mt-8 text-gray-500">No companies match your filters.</p>}
-          {loading && <p className="mt-8 text-gray-500">Loading…</p>}
+          {/* Empty / Loading States */}
+          {!loading && !companies.length && !error && (
+            <div className="text-center py-20 bg-white rounded-xl border border-gray-200">
+              <Building2 className="h-12 w-12 text-gray-300 mx-auto mb-4" />
+              <h3 className="text-xl font-bold text-gray-700">No companies found</h3>
+              <p className="text-gray-500 mt-2">Try adjusting your filters or search terms.</p>
+              <button onClick={reset} className="mt-6 text-[#E11D2E] font-semibold hover:underline">
+                Clear all filters
+              </button>
+            </div>
+          )}
 
+          {loading && (
+            <div className="flex justify-center py-10">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#E11D2E]"></div>
+            </div>
+          )}
+
+          {/* Load More */}
           {cursor && !loading && (
             <div className="mt-8 text-center">
-              <button disabled={loading} onClick={() => load(applied, cursor)} className="border border-[#E11D2E] text-[#E11D2E] px-6 py-2 rounded-lg font-semibold hover:bg-red-50">
-                Load more
+              <button
+                onClick={() => load(applied, cursor)}
+                className="bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 px-8 py-3 rounded-full font-bold transition-colors shadow-sm"
+              >
+                Load More Companies
               </button>
             </div>
           )}
