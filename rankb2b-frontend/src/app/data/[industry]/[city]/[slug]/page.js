@@ -9,11 +9,15 @@ import {
   CheckCircle2,
   DollarSign,
   Briefcase,
+  Wrench,
+  Cpu,
 } from 'lucide-react';
 
 const SITE = 'https://rankb2b.com';
 
 const location = (c) => [c.city, c.state, c.country].filter(Boolean).join(', ');
+
+const toArray = (v) => (Array.isArray(v) ? v : []);
 
 const buildDescription = (c) =>
   (c.description || '').slice(0, 160) ||
@@ -35,7 +39,8 @@ export async function generateMetadata({ params }) {
     c.name,
     c.industry,
     c.city && `${c.industry || 'companies'} in ${c.city}`,
-    ...(c.technologies || []).slice(0, 5),
+    ...toArray(c.technologies).slice(0, 5),
+    ...toArray(c.services).slice(0, 5),
   ].filter(Boolean);
 
   return {
@@ -82,6 +87,10 @@ export default async function CompanyPage({ params }) {
   const minProject = c.minProject || '$5,000+';
   const employeeCount = c.employees ? `${c.employees.toLocaleString()}` : '250 - 999';
 
+  // Real data only — no fallbacks
+  const services = toArray(c.services);
+  const technologies = toArray(c.technologies);
+
   const jsonLd = [
     {
       '@context': 'https://schema.org',
@@ -104,6 +113,7 @@ export default async function CompanyPage({ params }) {
         postalCode: c.postalCode,
         addressCountry: c.country,
       },
+      ...(services.length ? { makesOffer: services.map((s) => ({ '@type': 'Offer', itemOffered: { '@type': 'Service', name: s } })) } : {}),
     },
     {
       '@context': 'https://schema.org',
@@ -167,12 +177,12 @@ export default async function CompanyPage({ params }) {
 
                 <div className="mt-6 space-y-3">
                   <div className="flex items-center gap-2 text-sm text-gray-600">
-                    <DollarSign className="h-4 w-4 text-gray-400" />
-                    <span>Min. project size: <strong className="text-gray-900">{minProject}</strong></span>
+                    {/* <DollarSign className="h-4 w-4 text-gray-400" />
+                    <span>Min. project size: <strong className="text-gray-900">{minProject}</strong></span> */}
                   </div>
                   <div className="flex items-center gap-2 text-sm text-gray-600">
-                    <Briefcase className="h-4 w-4 text-gray-400" />
-                    <span>Hourly Rate: <strong className="text-gray-900">{hourlyRate}</strong></span>
+                    {/* <Briefcase className="h-4 w-4 text-gray-400" /> */}
+                    {/* <span>Hourly Rate: <strong className="text-gray-900">{hourlyRate}</strong></span> */}
                   </div>
                   <div className="flex items-center gap-2 text-sm text-gray-600">
                     <Users className="h-4 w-4 text-gray-400" />
@@ -185,13 +195,55 @@ export default async function CompanyPage({ params }) {
                 </div>
               </div>
 
-              {/* Right Column — ABOUT only (services removed) */}
-              <div className="lg:w-2/3 lg:border-l lg:border-gray-100 lg:pl-8 mt-6 lg:mt-0">
-                <h3 className="text-sm font-bold text-gray-900 mb-4">ABOUT</h3>
-                <p className="text-sm text-gray-600 leading-relaxed">
-                  {c.description ||
-                    `${c.name} is a company${c.industry ? ` in ${c.industry}` : ''}${location(c) ? ` based in ${location(c)}` : ''}.`}
-                </p>
+              {/* Right Column — ABOUT + Services + Technologies */}
+              <div className="lg:w-2/3 lg:border-l lg:border-gray-100 lg:pl-8 mt-6 lg:mt-0 space-y-6">
+
+                <div>
+                  <h3 className="text-sm font-bold text-gray-900 mb-3">ABOUT</h3>
+                  <p className="text-sm text-gray-600 leading-relaxed">
+                    {c.description ||
+                      `${c.name} is a company${c.industry ? ` in ${c.industry}` : ''}${location(c) ? ` based in ${location(c)}` : ''}.`}
+                  </p>
+                </div>
+
+                {services.length > 0 && (
+                  <div>
+                    <h3 className="text-sm font-bold text-gray-900 mb-3 flex items-center gap-1.5">
+                      <Wrench className="h-4 w-4 text-gray-400" />
+                      SERVICES
+                    </h3>
+                    <ul className="flex flex-wrap gap-2">
+                      {services.map((service, idx) => (
+                        <li
+                          key={idx}
+                          className="inline-flex items-center gap-1.5 bg-red-50 text-[#E11D2E] text-xs font-medium px-3 py-1.5 rounded-full"
+                        >
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                          {service}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {technologies.length > 0 && (
+                  <div>
+                    <h3 className="text-sm font-bold text-gray-900 mb-3 flex items-center gap-1.5">
+                      <Cpu className="h-4 w-4 text-gray-400" />
+                      TECHNOLOGIES
+                    </h3>
+                    <ul className="flex flex-wrap gap-2">
+                      {technologies.map((tech, idx) => (
+                        <li
+                          key={idx}
+                          className="inline-flex items-center bg-gray-100 text-gray-700 text-xs font-medium px-3 py-1.5 rounded-full"
+                        >
+                          {tech}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </div>
             </div>
           </div>

@@ -341,11 +341,57 @@ export default function DataExplorer({ initialIndustry = '', initialData = null 
                       </div>
 
                       {/* Right Column (Description only — services removed) */}
-                      <div className="lg:w-2/3 lg:border-l lg:border-gray-100 lg:pl-8 mt-6 lg:mt-0">
+                      {/* <div className="lg:w-2/3 lg:border-l lg:border-gray-100 lg:pl-8 mt-6 lg:mt-0">
                         <p className="text-sm text-gray-600 leading-relaxed line-clamp-5">
                           {c.description || `${c.name}${c.industry ? ` is a company in ${c.industry}` : ''}${locationStr ? ` based in ${locationStr}` : ''}.`}
                         </p>
                         <span className="inline-block text-sm text-[#0F1B3D] font-semibold mt-3">
+                          View full profile →
+                        </span>
+                      </div> */}
+                      {/* Right Column — Description + Services + Technologies */}
+                      <div className="lg:w-2/3 lg:border-l lg:border-gray-100 lg:pl-8 mt-6 lg:mt-0 space-y-3">
+                        <p className="text-sm text-gray-600 leading-relaxed line-clamp-3">
+                          {c.description || `${c.name}${c.industry ? ` is a company in ${c.industry}` : ''}${locationStr ? ` based in ${locationStr}` : ''}.`}
+                        </p>
+
+                        {Array.isArray(c.services) && c.services.length > 0 && (
+                          <div>
+                            <p className="text-[10px] font-bold uppercase tracking-wide text-gray-400 mb-1.5">Services</p>
+                            <div className="flex flex-wrap gap-1.5">
+                              {c.services.slice(0, 3).map((service, i) => (
+                                <span key={i} className="text-xs bg-red-50 text-[#E11D2E] px-2 py-0.5 rounded-full">
+                                  {service}
+                                </span>
+                              ))}
+                              {c.services.length > 3 && (
+                                <span className="text-xs text-gray-500 px-2 py-0.5">
+                                  +{c.services.length - 3} more
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        )}
+
+                        {Array.isArray(c.technologies) && c.technologies.length > 0 && (
+                          <div>
+                            <p className="text-[10px] font-bold uppercase tracking-wide text-gray-400 mb-1.5">Technologies</p>
+                            <div className="flex flex-wrap gap-1.5">
+                              {c.technologies.slice(0, 4).map((tech, i) => (
+                                <span key={i} className="text-xs bg-gray-100 text-gray-700 px-2 py-0.5 rounded-full">
+                                  {tech}
+                                </span>
+                              ))}
+                              {c.technologies.length > 4 && (
+                                <span className="text-xs text-gray-500 px-2 py-0.5">
+                                  +{c.technologies.length - 4} more
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        )}
+
+                        <span className="inline-block text-sm text-[#0F1B3D] font-semibold">
                           View full profile →
                         </span>
                       </div>
